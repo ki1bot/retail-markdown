@@ -19,6 +19,11 @@ const navigation = [
     label: "Riwayat Simulasi",
     description: "Hasil tersimpan",
   },
+  {
+    id: "data",
+    label: "Kelola Dataset",
+    description: "Lima file CSV",
+  },
 ];
 
 const pageTitles = {

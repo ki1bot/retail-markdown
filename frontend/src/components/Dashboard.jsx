@@ -45,10 +45,22 @@ export default function Dashboard() {
   }, [year]);
 
   if (error) {
+    const missingDataset = error.includes("sales_data.csv");
+
     return (
-      <div className="rounded-xl border border-red-900 bg-red-950/30 p-5 text-sm text-red-300">
-        {error}
-      </div>
+      <Panel
+        title={
+          missingDataset
+            ? "Dataset utama belum diunggah"
+            : "Dashboard gagal dimuat"
+        }
+      >
+        <p className="text-sm leading-6 text-zinc-400">
+          {missingDataset
+            ? "File sales_data.csv belum tersedia. Buka menu Kelola Dataset dan unggah file tersebut untuk mengaktifkan Dashboard."
+            : error}
+        </p>
+      </Panel>
     );
   }
 

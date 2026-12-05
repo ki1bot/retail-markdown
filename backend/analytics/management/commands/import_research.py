@@ -8,7 +8,6 @@ from analytics.models import ResearchRun
 from analytics.services.notebook import execute_notebook
 from analytics.services.research import build_research_payload
 
-
 class Command(BaseCommand):
     help = "Import hasil penelitian Dynamic Markdown."
 

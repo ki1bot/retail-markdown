@@ -1,36 +1,53 @@
 @import "tailwindcss";
+@import "./styles/layout.css";
+@import "./styles/components.css";
 
 @theme {
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
 
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
+  --color-brand-50: #edf7f0;
+  --color-brand-100: #dceee2;
+  --color-brand-200: #b9ddc5;
+  --color-brand-500: #3b9b65;
+  --color-brand-600: #2c8051;
+  --color-brand-700: #246b44;
+  --color-brand-800: #205638;
+  --color-brand-900: #193e2b;
 }
 
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #1f2937;
-  background-color: #f8fafc;
+  font-family: var(--font-sans);
+  color: #26312c;
+  background: #f5f6f8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 button,
 select,
-input {
-  font: inherit;
-}
-
-button {
+input[type="range"] {
   cursor: pointer;
 }
 
@@ -38,17 +55,53 @@ button:disabled {
   cursor: not-allowed;
 }
 
-select,
-input {
-  outline: none;
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
 }
 
-select:focus,
-input:focus {
-  border-color: #0d9488;
+a {
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #3b9b65;
+  outline-offset: 3px;
 }
 
 ::selection {
-  background-color: #ccfbf1;
-  color: #115e59;
+  color: #193e2b;
+  background: #dceee2;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #c5ccc8;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

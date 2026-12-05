@@ -1,6 +1,5 @@
 from django.db import models
 
-
 class ResearchRun(models.Model):
     source = models.CharField(max_length=255)
 

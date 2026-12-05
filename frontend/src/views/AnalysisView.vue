@@ -1,13 +1,15 @@
 <script setup>
+import { computed } from "vue";
+
 import StatCard from "../components/StatCard.vue";
-import ChartPanel from "../components/ChartPanel.vue";
+import ChartGrid from "../components/ChartGrid.vue";
 import Notice from "../components/Notice.vue";
 
-import { makeChart } from "../utils/chart";
+import { chartSpec, chartColors, labelDates } from "../utils/chart";
 
 import { formatNumber, formatPercent } from "../utils/format";
 
-defineProps({
+const props = defineProps({
   data: {
     type: Object,
     required: true,
@@ -18,106 +20,174 @@ const metrics = [
   {
     key: "MAE",
     title: "Mean Absolute Error",
-    unit: "",
+    digits: 4,
   },
   {
     key: "RMSE",
     title: "Root Mean Squared Error",
-    unit: "",
+    digits: 4,
   },
   {
     key: "WAPE",
     title: "Weighted Absolute Percentage Error",
     unit: "%",
+    digits: 2,
   },
   {
     key: "Poisson Deviance",
     title: "Mean Poisson Deviance",
-    unit: "",
+    digits: 4,
   },
 ];
+
+const stats = computed(() => [
+  {
+    label: "Algoritma",
+    value: props.data.meta.model,
+    icon: "chart",
+  },
+  {
+    label: "Training",
+    value: formatNumber(props.data.meta.training_rows),
+    detail: "Observasi panel",
+    icon: "layers",
+  },
+  {
+    label: "Validation",
+    value: formatNumber(props.data.meta.validation_rows),
+    detail: "Observasi panel",
+    icon: "layers",
+  },
+  {
+    label: "Testing",
+    value: formatNumber(props.data.meta.testing_rows),
+    detail: "Observasi panel",
+    icon: "target",
+  },
+]);
+
+const charts = computed(() => {
+  const model = props.data.model;
+
+  const elasticity = [...model.elasticity].sort((a, b) => a.final - b.final);
+
+  return [
+    chartSpec(
+      "Penjualan aktual dan prediksi",
+      labelDates(model.weekly_test),
+      "date_label",
+      [
+        ["actual", "Aktual", chartColors.green],
+        ["prediction_price", "Model dengan harga", chartColors.blue],
+        ["prediction_baseline", "Model tanpa harga", chartColors.gray],
+      ],
+      {
+        type: "line",
+        fullWidth: true,
+        height: 310,
+      },
+    ),
+
+    chartSpec(
+      "Estimasi elastisitas harga",
+      elasticity,
+      "category",
+      [["final", "Elastisitas"]],
+      {
+        horizontal: true,
+        digits: 3,
+      },
+    ),
+
+    chartSpec(
+      "Perbandingan elastisitas antarperiode",
+      elasticity,
+      "category",
+      [
+        ["before", "Sebelum testing", chartColors.gray],
+        ["final", "Model final", chartColors.green],
+      ],
+      {
+        horizontal: true,
+        height: 390,
+        digits: 3,
+      },
+    ),
+
+    chartSpec(
+      "Dukungan variasi harga",
+      model.elasticity,
+      "category",
+      [["support", "Kombinasi SKU dan toko"]],
+      {
+        horizontal: true,
+        digits: 0,
+      },
+    ),
+
+    chartSpec(
+      "Kelayakan kategori untuk simulasi",
+      [
+        {
+          label: "Memenuhi kriteria",
+          value: model.elasticity.filter(
+            (row) => row.eligible_category === true,
+          ).length,
+        },
+        {
+          label: "Tidak memenuhi kriteria",
+          value: model.elasticity.filter(
+            (row) => row.eligible_category !== true,
+          ).length,
+        },
+      ],
+      "label",
+      [["value", "Kategori"]],
+      {
+        horizontal: true,
+        digits: 0,
+      },
+    ),
+  ];
+});
+
+const evaluationCharts = computed(() =>
+  metrics.map((metric) =>
+    chartSpec(
+      metric.title,
+      props.data.model.metrics,
+      "Model",
+      [[metric.key, metric.title, chartColors.blue]],
+      {
+        horizontal: true,
+        unit: metric.unit || "",
+        digits: metric.digits,
+        height: 200,
+      },
+    ),
+  ),
+);
 </script>
 
 <template>
   <div class="space-y-6">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label="Algoritma" :value="data.meta.model" />
-
-      <StatCard
-        label="Training"
-        :value="formatNumber(data.meta.training_rows)"
-        detail="Observasi panel"
-      />
-
-      <StatCard
-        label="Validation"
-        :value="formatNumber(data.meta.validation_rows)"
-        detail="Observasi panel"
-      />
-
-      <StatCard
-        label="Testing"
-        :value="formatNumber(data.meta.testing_rows)"
-        detail="Observasi panel"
-      />
+      <StatCard v-for="stat in stats" :key="stat.label" v-bind="stat" />
     </div>
 
     <Notice type="warning">
       Ketidaksesuaian harga inventori dan transaksi:
-      {{ formatPercent(data.meta.price_mismatch) }}. Model masih merupakan
-      prototipe penelitian, bukan sistem penetapan harga otomatis.
+      {{ formatPercent(data.meta.price_mismatch) }}.
     </Notice>
 
-    <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <ChartPanel
-        title="Estimasi elastisitas harga per kategori"
-        :data="
-          makeChart(data.model.elasticity, 'category', [
-            ['final', 'Elastisitas'],
-          ])
-        "
-      />
+    <ChartGrid :items="charts" />
 
-      <ChartPanel
-        title="Perbandingan elastisitas antarperiode"
-        :data="
-          makeChart(data.model.elasticity, 'category', [
-            ['before', 'Sebelum testing'],
-            ['final', 'Model final'],
-          ])
-        "
-      />
+    <section>
+      <h3 class="mb-4 text-base font-semibold text-slate-800">
+        Evaluasi model
+      </h3>
 
-      <ChartPanel
-        title="Penjualan aktual dan prediksi"
-        type="line"
-        :data="
-          makeChart(data.model.weekly_test, 'week', [
-            ['actual', 'Aktual'],
-            ['prediction_price', 'Model dengan harga'],
-            ['prediction_baseline', 'Model tanpa harga'],
-          ])
-        "
-      />
-
-      <ChartPanel
-        title="Dukungan variasi harga"
-        :data="
-          makeChart(data.model.elasticity, 'category', [
-            ['support', 'Kombinasi SKU dan toko'],
-          ])
-        "
-      />
-
-      <ChartPanel
-        v-for="metric in metrics"
-        :key="metric.key"
-        :title="metric.title"
-        :unit="metric.unit"
-        :data="
-          makeChart(data.model.metrics, 'Model', [[metric.key, metric.title]])
-        "
-      />
-    </div>
+      <ChartGrid :items="evaluationCharts" />
+    </section>
   </div>
 </template>

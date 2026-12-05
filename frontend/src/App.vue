@@ -1,24 +1,19 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
 import Sidebar from "./components/Sidebar.vue";
+import MobileSidebar from "./components/MobileSidebar.vue";
 import Header from "./components/Header.vue";
 import Notice from "./components/Notice.vue";
+import AppIcon from "./components/AppIcon.vue";
 
 import DashboardView from "./views/DashboardView.vue";
 import AnalysisView from "./views/AnalysisView.vue";
 import OptimizationView from "./views/OptimizationView.vue";
 import SimulationView from "./views/SimulationView.vue";
 
+import { useSidebar } from "./composables/useSidebar";
 import { getResearch } from "./services/api";
-
-const active = ref("dashboard");
-
-const data = ref(null);
-
-const loading = ref(true);
-
-const error = ref("");
 
 const pages = {
   dashboard: {
@@ -42,79 +37,191 @@ const pages = {
   },
 };
 
+const {
+  isMobile,
+  desktopOpen,
+  mobileOpen,
+  sidebarOpen,
+  toggleSidebar,
+  closeMobile,
+} = useSidebar();
+
+function validPage(page) {
+  return Object.hasOwn(pages, page);
+}
+
+function readPage() {
+  const page = window.location.hash.slice(1);
+
+  return validPage(page) ? page : "dashboard";
+}
+
+const active = ref(readPage());
+const data = shallowRef(null);
+const loading = ref(true);
+const error = ref("");
+
+let requestId = 0;
+
 const currentPage = computed(() => pages[active.value]);
 
+const connected = computed(() => Boolean(data.value) && !error.value);
+
+function syncNavigation() {
+  active.value = readPage();
+
+  closeMobile();
+
+  document.title = `${currentPage.value.title} | Retail Markdown`;
+
+  window.scrollTo({
+    top: 0,
+    behavior: "instant",
+  });
+}
+
 function navigate(page) {
-  if (pages[page]) {
-    active.value = page;
+  if (!validPage(page)) {
+    return;
+  }
+
+  closeMobile();
+
+  if (window.location.hash !== `#${page}`) {
+    window.location.hash = page;
+  } else {
+    syncNavigation();
   }
 }
 
 async function loadResearch() {
-  loading.value = true;
+  const activeRequest = ++requestId;
 
+  loading.value = true;
   error.value = "";
 
   try {
-    data.value = await getResearch();
+    const response = await getResearch();
+
+    if (activeRequest === requestId) {
+      data.value = response;
+    }
   } catch (exception) {
-    error.value = exception.message;
+    if (activeRequest === requestId) {
+      error.value = exception.message || "Gagal mengambil data penelitian.";
+    }
   } finally {
-    loading.value = false;
+    if (activeRequest === requestId) {
+      loading.value = false;
+    }
   }
 }
 
-onMounted(loadResearch);
+onMounted(() => {
+  window.addEventListener("hashchange", syncNavigation);
+
+  if (!validPage(window.location.hash.slice(1))) {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}#dashboard`,
+    );
+  }
+
+  syncNavigation();
+  loadResearch();
+});
+
+onBeforeUnmount(() => {
+  requestId += 1;
+
+  window.removeEventListener("hashchange", syncNavigation);
+});
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 lg:flex">
-    <Sidebar :active="active" @navigate="navigate" />
+  <div class="app-layout">
+    <aside id="desktop-sidebar" v-show="desktopOpen" class="desktop-sidebar">
+      <Sidebar :active="active" :connected="connected" @navigate="navigate" />
+    </aside>
 
-    <div class="min-w-0 flex-1">
-      <Header :title="currentPage.title" :meta="data?.meta" />
+    <MobileSidebar
+      :open="mobileOpen"
+      :active="active"
+      :connected="connected"
+      @close="closeMobile"
+      @navigate="navigate"
+    />
 
-      <main class="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
-        <div
-          v-if="loading"
-          class="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500"
-        >
-          Memuat data penelitian...
-        </div>
+    <div class="app-content">
+      <Header
+        :title="currentPage.title"
+        :meta="data?.meta"
+        :mobile="isMobile"
+        :sidebar-open="sidebarOpen"
+        @toggle-sidebar="toggleSidebar"
+      />
 
-        <div v-else-if="error" class="space-y-4">
-          <Notice type="warning">
+      <main class="workspace" :aria-busy="loading">
+        <template v-if="loading && !data">
+          <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <div
+              v-for="index in 4"
+              :key="index"
+              class="panel min-w-0 animate-pulse p-4 sm:p-5"
+            >
+              <div class="h-3 w-3/4 rounded bg-[#edf1ee]"></div>
+
+              <div class="mt-5 h-7 w-full max-w-28 rounded bg-[#edf1ee]"></div>
+
+              <div class="mt-4 h-3 w-1/2 rounded bg-[#edf1ee]"></div>
+            </div>
+          </div>
+
+          <div class="panel mt-5 animate-pulse p-5" role="status">
+            <span class="sr-only"> Memuat data penelitian </span>
+
+            <div class="h-4 w-36 rounded bg-[#edf1ee]"></div>
+
+            <div class="mt-5 h-64 rounded-md bg-[#f5f7f5]"></div>
+          </div>
+        </template>
+
+        <section v-else-if="error && !data" class="panel p-5 sm:p-6">
+          <Notice type="error">
             {{ error }}
           </Notice>
 
           <button
             type="button"
-            class="rounded-md bg-brand-700 px-4 py-2 text-sm text-white"
+            class="primary-button mt-5"
             @click="loadResearch"
           >
-            Muat ulang data
-          </button>
-        </div>
+            <AppIcon name="refresh" :size="17" />
 
-        <component :is="currentPage.component" v-else-if="data" :data="data" />
+            Muat ulang
+          </button>
+        </section>
+
+        <template v-else-if="data">
+          <Notice v-if="error" type="error" class="mb-5">
+            {{ error }}
+            Menampilkan data terakhir yang berhasil dimuat.
+          </Notice>
+
+          <component
+            :is="currentPage.component"
+            :key="active"
+            :data="data"
+            @navigate="navigate"
+          />
+        </template>
       </main>
 
-      <footer
-        v-if="data"
-        class="px-6 pb-6 text-xs leading-relaxed text-slate-500 lg:px-8"
-      >
-        Retail Markdown · Kelompok 2 ·
-
-        <a
-          href="https://doi.org/10.17632/27x8mjm8k4.1"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="hover:underline"
-        >
-          Mendeley Data
-        </a>
-
-        <span class="ml-1"> · Prototipe penelitian </span>
+      <footer v-if="data" class="app-footer">
+        <div class="footer-inner">
+          <span> Retail Markdown | Kelompok 2</span>
+        </div>
       </footer>
     </div>
   </div>

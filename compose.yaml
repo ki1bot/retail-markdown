@@ -6,20 +6,27 @@ services:
     restart: unless-stopped
 
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB belum diatur}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER belum diatur}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD belum diatur}
+      PGDATA: /var/lib/postgresql/data/pgdata
 
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data_v2:/var/lib/postgresql/data
 
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+        - >-
+          PGPASSWORD="$${POSTGRES_PASSWORD}"
+          psql -h 127.0.0.1
+          -U "$${POSTGRES_USER}"
+          -d "$${POSTGRES_DB}"
+          -tAc "SELECT 1" > /dev/null
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
 
   backend:
     build:
@@ -31,25 +38,67 @@ services:
       - .env
 
     environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
       OPENBLAS_NUM_THREADS: "2"
       OMP_NUM_THREADS: "2"
       MKL_NUM_THREADS: "2"
       MPLBACKEND: Agg
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
 
     volumes:
-      - ./data:/data:ro
+      - type: bind
+        source: ./PSD_Kelompok2.ipynb
+        target: /data/PSD_Kelompok2.ipynb
+        read_only: true
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./retail_inventory_ml_apl.csv
+        target: /data/retail_inventory_ml_apl.csv
+        read_only: true
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./retail_sales_ml_apl.csv
+        target: /data/retail_sales_ml_apl.csv
+        read_only: true
+        bind:
+          create_host_path: false
 
     depends_on:
       db:
         condition: service_healthy
+        restart: true
 
     command:
       - sh
       - -c
-      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60
+      - >-
+        python manage.py migrate --noinput &&
+        exec gunicorn config.wsgi:application
+        --bind 0.0.0.0:8000
+        --workers 2
+        --timeout 60
+        --access-logfile -
+        --error-logfile -
 
     expose:
       - "8000"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/', timeout=5)"
+      interval: 10s
+      timeout: 7s
+      retries: 12
+      start_period: 30s
 
   frontend:
     build:
@@ -58,10 +107,12 @@ services:
     restart: unless-stopped
 
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+        restart: true
 
     ports:
       - "127.0.0.1:8088:80"
 
 volumes:
-  postgres_data:
+  postgres_data_v2:

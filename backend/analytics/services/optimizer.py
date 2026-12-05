@@ -2,7 +2,6 @@ from itertools import combinations_with_replacement
 
 import numpy as np
 
-
 STRATEGIES = {
     "current": "Harga saat ini",
     "max_discount": "Diskon maksimum",
@@ -13,7 +12,6 @@ STRATEGIES = {
 HORIZON = 4
 
 EPS = 1e-8
-
 
 def optimize(product, max_discount=80):
     ref, current, cost, low, high, stock, elasticity = (

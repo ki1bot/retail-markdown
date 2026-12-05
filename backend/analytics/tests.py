@@ -2,9 +2,7 @@ from django.test import SimpleTestCase
 
 from .services.optimizer import optimize
 
-
 class OptimizerTests(SimpleTestCase):
-
     def setUp(self):
         self.product = {
             "ref": 100,

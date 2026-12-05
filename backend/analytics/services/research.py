@@ -2,7 +2,6 @@ import json
 
 from .summaries import build_portfolio
 
-
 def records(frame):
     return json.loads(
         frame.to_json(
@@ -11,7 +10,6 @@ def records(frame):
             double_precision=15
         )
     )
-
 
 def build_research_payload(namespace):
     inventory = namespace["inventory"]

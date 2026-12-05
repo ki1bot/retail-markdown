@@ -1,67 +1,113 @@
 <script setup>
+import AppIcon from "./AppIcon.vue";
+
 defineProps({
   active: {
     type: String,
     required: true,
   },
+
+  connected: {
+    type: Boolean,
+    default: false,
+  },
+
+  mobile: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-defineEmits(["navigate"]);
+const emit = defineEmits(["navigate", "close"]);
 
 const menus = [
   {
     id: "dashboard",
     label: "Dashboard",
+    icon: "dashboard",
   },
   {
     id: "analysis",
     label: "Analisis Model",
+    icon: "chart",
   },
   {
     id: "optimization",
     label: "Optimasi Diskon",
+    icon: "tag",
   },
   {
     id: "simulation",
     label: "Simulasi Produk",
+    icon: "sliders",
   },
 ];
+
+function navigate(page) {
+  emit("navigate", page);
+}
 </script>
 
 <template>
-  <aside
-    class="flex flex-col border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:border-r lg:border-b-0"
-  >
-    <div class="px-6 py-6">
-      <h1 class="text-lg font-bold text-slate-900">Retail Markdown</h1>
+  <div class="sidebar-content">
+    <div class="sidebar-brand">
+      <button
+        type="button"
+        class="flex min-w-0 items-center gap-3 text-left"
+        @click="navigate('dashboard')"
+      >
+        <div class="sidebar-logo">
+          <AppIcon name="logo" :size="21" />
+        </div>
 
-      <p class="mt-1 text-xs text-slate-500">Pengantar Sains Data</p>
+        <div class="min-w-0">
+          <p class="text-[14px] font-semibold tracking-tight text-white">
+            Retail Markdown
+          </p>
+
+          <p class="mt-1 text-[11px] text-[#a5b9ac]">Kelompok 2</p>
+        </div>
+      </button>
+
+      <button
+        v-if="mobile"
+        type="button"
+        class="sidebar-close"
+        aria-label="Tutup sidebar"
+        autofocus
+        @click="emit('close')"
+      >
+        <AppIcon name="close" :size="20" />
+      </button>
     </div>
 
-    <nav class="flex gap-1 overflow-x-auto px-4 pb-4 lg:flex-col">
+    <nav class="sidebar-navigation" aria-label="Navigasi utama">
       <button
         v-for="menu in menus"
         :key="menu.id"
         type="button"
-        class="whitespace-nowrap rounded-md px-4 py-3 text-left text-sm font-medium transition-colors"
-        :class="
-          active === menu.id
-            ? 'bg-brand-50 text-brand-800'
-            : 'text-slate-600 hover:bg-slate-100'
-        "
+        class="sidebar-link"
+        :class="{ 'is-active': active === menu.id }"
         :aria-current="active === menu.id ? 'page' : undefined"
-        @click="$emit('navigate', menu.id)"
+        @click="navigate(menu.id)"
       >
-        {{ menu.label }}
+        <AppIcon :name="menu.icon" :size="19" />
+
+        <span class="flex-1">
+          {{ menu.label }}
+        </span>
+
+        <AppIcon
+          v-if="active === menu.id"
+          name="chevronRight"
+          :size="14"
+          class="text-[#b6cdbd]"
+        />
       </button>
     </nav>
 
-    <div
-      class="mt-auto hidden border-t border-slate-200 px-6 py-5 text-xs text-slate-500 lg:block"
-    >
-      Kelompok 2
-
-      <p class="mt-1">Dynamic Markdown Optimization</p>
+    <div class="sidebar-footer">
+      <p class="mt-3 text-[11px] text-[#9eafa4]">Pengantar Sains Data</p>
     </div>
-  </aside>
+  </div>
 </template>

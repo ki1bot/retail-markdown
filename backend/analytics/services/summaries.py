@@ -1,6 +1,5 @@
 from .optimizer import HORIZON, STRATEGIES, optimize
 
-
 def build_portfolio(products, max_discount=80):
     initial_stock = sum(
         product["stock"]

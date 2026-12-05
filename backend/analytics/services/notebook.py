@@ -9,7 +9,6 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
-
 REQUIRED_VARIABLES = {
     "inventory",
     "sales",
@@ -31,7 +30,6 @@ REQUIRED_VARIABLES = {
     "validation",
     "test"
 }
-
 
 def execute_notebook(notebook_path, logger=print):
     path = Path(notebook_path).resolve()

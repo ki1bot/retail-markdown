@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
 import Sidebar from "./components/Sidebar.vue";
-import MobileSidebar from "./components/MobileSidebar.vue";
 import Header from "./components/Header.vue";
 import Notice from "./components/Notice.vue";
 import AppIcon from "./components/AppIcon.vue";
@@ -37,14 +36,7 @@ const pages = {
   },
 };
 
-const {
-  isMobile,
-  desktopOpen,
-  mobileOpen,
-  sidebarOpen,
-  toggleSidebar,
-  closeMobile,
-} = useSidebar();
+const { isMobile, sidebarOpen, toggleSidebar, closeMobile } = useSidebar();
 
 function validPage(page) {
   return Object.hasOwn(pages, page);
@@ -57,6 +49,7 @@ function readPage() {
 }
 
 const active = ref(readPage());
+
 const data = shallowRef(null);
 const loading = ref(true);
 const error = ref("");
@@ -141,16 +134,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="app-layout">
-    <aside id="desktop-sidebar" v-show="desktopOpen" class="desktop-sidebar">
-      <Sidebar :active="active" :connected="connected" @navigate="navigate" />
-    </aside>
-
-    <MobileSidebar
-      :open="mobileOpen"
+    <Sidebar
       :active="active"
       :connected="connected"
-      @close="closeMobile"
+      :mobile="isMobile"
+      :open="sidebarOpen"
       @navigate="navigate"
+      @close="closeMobile"
     />
 
     <div class="app-content">
@@ -220,7 +210,7 @@ onBeforeUnmount(() => {
 
       <footer v-if="data" class="app-footer">
         <div class="footer-inner">
-          <span> Retail Markdown | Kelompok 2</span>
+          <span> Retail Markdown | Kelompok 2 | Pengantar Sains Data</span>
         </div>
       </footer>
     </div>

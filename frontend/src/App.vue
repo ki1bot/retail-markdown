@@ -19,17 +19,14 @@ const pages = {
     title: "Dashboard",
     component: DashboardView,
   },
-
   analysis: {
     title: "Analisis Model",
     component: AnalysisView,
   },
-
   optimization: {
     title: "Optimasi Diskon",
     component: OptimizationView,
   },
-
   simulation: {
     title: "Simulasi Produk",
     component: SimulationView,
@@ -43,9 +40,14 @@ function validPage(page) {
 }
 
 function readPage() {
-  const page = window.location.hash.slice(1);
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
+  const legacyPage = window.location.hash.slice(1);
 
-  return validPage(page) ? page : "dashboard";
+  if (!path && validPage(legacyPage)) {
+    return legacyPage;
+  }
+
+  return validPage(path) ? path : "dashboard";
 }
 
 const active = ref(readPage());
@@ -61,7 +63,18 @@ const currentPage = computed(() => pages[active.value]);
 const connected = computed(() => Boolean(data.value) && !error.value);
 
 function syncNavigation() {
-  active.value = readPage();
+  const page = readPage();
+  const path = `/${page}`;
+
+  if (window.location.pathname !== path || window.location.hash) {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${path}${window.location.search}`,
+    );
+  }
+
+  active.value = page;
 
   closeMobile();
 
@@ -80,11 +93,13 @@ function navigate(page) {
 
   closeMobile();
 
-  if (window.location.hash !== `#${page}`) {
-    window.location.hash = page;
-  } else {
-    syncNavigation();
+  const path = `/${page}`;
+
+  if (window.location.pathname !== path) {
+    window.history.pushState(null, "", path);
   }
+
+  syncNavigation();
 }
 
 async function loadResearch() {
@@ -111,15 +126,7 @@ async function loadResearch() {
 }
 
 onMounted(() => {
-  window.addEventListener("hashchange", syncNavigation);
-
-  if (!validPage(window.location.hash.slice(1))) {
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${window.location.search}#dashboard`,
-    );
-  }
+  window.addEventListener("popstate", syncNavigation);
 
   syncNavigation();
   loadResearch();
@@ -128,7 +135,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   requestId += 1;
 
-  window.removeEventListener("hashchange", syncNavigation);
+  window.removeEventListener("popstate", syncNavigation);
 });
 </script>
 
@@ -169,7 +176,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="panel mt-5 animate-pulse p-5" role="status">
-            <span class="sr-only"> Memuat data penelitian </span>
+            <span class="sr-only">Memuat data penelitian</span>
 
             <div class="h-4 w-36 rounded bg-[#edf1ee]"></div>
 
@@ -210,7 +217,7 @@ onBeforeUnmount(() => {
 
       <footer v-if="data" class="app-footer">
         <div class="footer-inner">
-          <span> Retail Markdown | Kelompok 2 | Pengantar Sains Data</span>
+          <span>Retail Markdown | Kelompok 2 | Pengantar Sains Data</span>
         </div>
       </footer>
     </div>

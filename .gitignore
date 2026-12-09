@@ -10,10 +10,13 @@ venv/
 node_modules/
 dist/
 
+*.ipynb
 .ipynb_checkpoints/
 
 data/*
 !data/.gitkeep
+
+/research-data.json
 
 *.pbix
 *.sqlite3

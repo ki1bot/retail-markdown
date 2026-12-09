@@ -51,13 +51,6 @@ services:
       - ./backend:/app
 
       - type: bind
-        source: ./PSD_Kelompok2.ipynb
-        target: /data/PSD_Kelompok2.ipynb
-        read_only: true
-        bind:
-          create_host_path: false
-
-      - type: bind
         source: ./retail_inventory_ml_apl.csv
         target: /data/retail_inventory_ml_apl.csv
         read_only: true
